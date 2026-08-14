@@ -1,0 +1,91 @@
+INFO:     Will watch for changes in these directories: ['/Users/aymanenohair/Desktop/Coding/news-provider']
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [4899] using WatchFiles
+INFO:     Started server process [4914]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     127.0.0.1:53237 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53245 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53246 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53245 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53295 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53296 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53295 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53350 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53372 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53372 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:53371 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53372 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53372 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53375 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53375 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53377 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53378 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53377 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53391 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53392 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53391 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53623 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53624 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53623 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53826 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53826 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53834 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53835 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53834 - "GET /news?limit=60 HTTP/1.1" 200 OK
+WARNING:  WatchFiles detected changes in 'app/ingestion/rss.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4914]
+INFO:     Started server process [6022]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     127.0.0.1:54061 - "POST /refresh HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54099 - "GET /news?limit=100&category=finance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54166 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54167 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54166 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54353 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54354 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54353 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54791 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54792 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54791 - "GET /news?limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55788 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55789 - "GET /sources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55865 - "POST /rate/bb8120276807806c HTTP/1.1" 200 OK
+WARNING:  WatchFiles detected changes in 'app/ingestion/rss.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [6022]
+WARNING:  WatchFiles detected changes in 'app/ingestion/hackernews.py'. Reloading...
+INFO:     Started server process [18139]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [18139]
+INFO:     Stopping reloader process [4899]
+INFO:     Will watch for changes in these directories: ['/Users/aymanenohair/Desktop/Coding/news-provider']
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [517] using WatchFiles
+INFO:     Started server process [642]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [642]
+INFO:     Stopping reloader process [517]

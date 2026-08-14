@@ -1,0 +1,702 @@
+<title>How News Provider Works</title>
+<style>
+  :root {
+    --bg:       #0c0f15;
+    --surface:  #131720;
+    --surface2: #1a2030;
+    --border:   #1f2838;
+    --text:     #d8e0ef;
+    --muted:    #6a7590;
+    --accent:   #4fc3e8;
+    --amber:    #f0a05a;
+    --green:    #56c98a;
+    --body-bg:  var(--bg);
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg:       #f0f3f9;
+      --surface:  #ffffff;
+      --surface2: #e8ecf5;
+      --border:   #d0d8ea;
+      --text:     #1a2035;
+      --muted:    #6a7590;
+      --accent:   #0e87b5;
+      --amber:    #c7720d;
+      --green:    #1e8a55;
+      --body-bg:  var(--bg);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg:       #f0f3f9;
+    --surface:  #ffffff;
+    --surface2: #e8ecf5;
+    --border:   #d0d8ea;
+    --text:     #1a2035;
+    --muted:    #6a7590;
+    --accent:   #0e87b5;
+    --amber:    #c7720d;
+    --green:    #1e8a55;
+    --body-bg:  var(--bg);
+  }
+  :root[data-theme="dark"] {
+    --bg:       #0c0f15;
+    --surface:  #131720;
+    --surface2: #1a2030;
+    --border:   #1f2838;
+    --text:     #d8e0ef;
+    --muted:    #6a7590;
+    --accent:   #4fc3e8;
+    --amber:    #f0a05a;
+    --green:    #56c98a;
+    --body-bg:  var(--bg);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--body-bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ── Nav ── */
+  nav {
+    width: 200px;
+    flex-shrink: 0;
+    padding: 40px 0 40px 28px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+  nav .logo {
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+  nav a {
+    display: block;
+    font-size: 12.5px;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 4px 0;
+    transition: color .15s;
+  }
+  nav a:hover { color: var(--text); }
+  nav a.active { color: var(--accent); }
+  nav .nav-group {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  nav .nav-group-label {
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--border);
+    margin-bottom: 6px;
+  }
+
+  /* ── Main ── */
+  main {
+    flex: 1;
+    max-width: 720px;
+    padding: 56px 48px 100px;
+    overflow-x: hidden;
+  }
+
+  header { margin-bottom: 56px; }
+  header .eyebrow {
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+    color: var(--text);
+  }
+  header p {
+    margin-top: 14px;
+    color: var(--muted);
+    max-width: 520px;
+    font-size: 14.5px;
+  }
+
+  section { margin-bottom: 56px; }
+  section + section { border-top: 1px solid var(--border); padding-top: 48px; }
+
+  h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    color: var(--text);
+    margin-bottom: 18px;
+  }
+  h3 {
+    font-size: .88rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    margin-top: 28px;
+  }
+  p { margin-bottom: 14px; color: var(--text); }
+  p:last-child { margin-bottom: 0; }
+
+  /* ── Code ── */
+  code {
+    font-family: ui-monospace, 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: .82em;
+    background: var(--surface2);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+    font-size: .82rem;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  pre .c  { color: var(--muted); }
+  pre .k  { color: var(--accent); }
+  pre .s  { color: var(--green); }
+  pre .f  { color: var(--amber); }
+
+  /* ── File tree ── */
+  .file-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    font-family: ui-monospace, 'Cascadia Code', monospace;
+    font-size: .82rem;
+    line-height: 1.9;
+  }
+  .file-tree .dir  { color: var(--accent); }
+  .file-tree .file { color: var(--text); }
+  .file-tree .note { color: var(--muted); font-size: .78rem; }
+  .file-tree .hl   { background: var(--surface2); border-radius: 3px; padding: 0 4px; }
+
+  /* ── Architecture diagram ── */
+  .arch {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 24px 0;
+  }
+  .arch-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .arch-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 12px 16px;
+    flex: 1;
+  }
+  .arch-box.accent { border-color: var(--accent); }
+  .arch-box.amber  { border-color: var(--amber); }
+  .arch-box .box-label {
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .arch-box .box-name {
+    font-size: .88rem;
+    font-weight: 600;
+    color: var(--text);
+    font-family: ui-monospace, monospace;
+  }
+  .arch-box .box-desc {
+    font-size: .78rem;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+  .arch-arrow {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--border);
+    font-size: 1.1rem;
+    padding: 4px 0;
+    line-height: 1;
+  }
+  .arch-row-multi {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ── Library table ── */
+  .lib-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .85rem;
+    overflow-x: auto;
+    display: block;
+  }
+  .lib-table th {
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .lib-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .lib-table tr:last-child td { border-bottom: none; }
+  .lib-table .lib-name {
+    font-family: ui-monospace, monospace;
+    color: var(--accent);
+    white-space: nowrap;
+    font-size: .8rem;
+  }
+  .lib-table .lib-role {
+    font-weight: 600;
+    color: var(--text);
+    font-size: .82rem;
+  }
+  .lib-table .lib-desc { color: var(--muted); font-size: .82rem; }
+
+  /* ── Flow diagram ── */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 20px 0;
+    font-size: .83rem;
+  }
+  .flow-step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .flow-step .step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: .7rem;
+    font-weight: 700;
+    font-family: ui-monospace, monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .flow-step .step-body { flex: 1; padding-bottom: 16px; }
+  .flow-step .step-title { font-weight: 600; color: var(--text); }
+  .flow-step .step-detail { color: var(--muted); margin-top: 2px; line-height: 1.5; }
+  .flow-connector {
+    width: 22px;
+    display: flex;
+    justify-content: center;
+    color: var(--border);
+    font-size: .75rem;
+    margin: -2px 0;
+  }
+
+  /* ── Callout ── */
+  .callout {
+    background: var(--surface);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 6px 6px 0;
+    padding: 14px 16px;
+    margin: 20px 0;
+    font-size: .85rem;
+    color: var(--muted);
+  }
+  .callout strong { color: var(--text); }
+
+  @media (max-width: 680px) {
+    nav { display: none; }
+    main { padding: 32px 20px 60px; }
+  }
+</style>
+
+<nav>
+  <div class="logo">News Provider</div>
+  <a href="#big-picture">Big picture</a>
+  <a href="#entry">Starting the app</a>
+  <a href="#structure">File structure</a>
+  <div class="nav-group">
+    <div class="nav-group-label">Modules</div>
+    <a href="#ingestion">Ingestion</a>
+    <a href="#ranking">Ranking</a>
+    <a href="#database">Database</a>
+    <a href="#api">API</a>
+    <a href="#frontend">Frontend</a>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-label">Reference</div>
+    <a href="#libraries">Libraries</a>
+    <a href="#flow">Request flow</a>
+  </div>
+</nav>
+
+<main>
+  <header>
+    <div class="eyebrow">Technical walkthrough</div>
+    <h1>How News Provider Works</h1>
+    <p>A guided tour of the app's architecture — written for someone comfortable reading code, but new to how web apps are structured.</p>
+  </header>
+
+  <!-- BIG PICTURE -->
+  <section id="big-picture">
+    <h2>The big picture</h2>
+    <p>News Provider is a <strong>web application</strong>: a program that listens for requests over the internet (or locally) and replies with data or pages. It has three jobs — <em>collect</em> articles from external sources, <em>rank</em> them based on your taste, and <em>serve</em> them through an API and a browser UI.</p>
+
+    <div class="arch">
+      <div class="arch-row">
+        <div class="arch-box accent">
+          <div class="box-label">You</div>
+          <div class="box-name">Browser / curl</div>
+          <div class="box-desc">Opens the UI or calls an endpoint</div>
+        </div>
+      </div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-row">
+        <div class="arch-box accent">
+          <div class="box-label">Web server</div>
+          <div class="box-name">FastAPI + Uvicorn</div>
+          <div class="box-desc">Receives the request, calls the right function, returns a response</div>
+        </div>
+      </div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-row arch-row-multi">
+        <div class="arch-box">
+          <div class="box-label">Collect</div>
+          <div class="box-name">Ingestion</div>
+          <div class="box-desc">RSS, HN, Quantocracy, Damodaran…</div>
+        </div>
+        <div class="arch-box">
+          <div class="box-label">Score</div>
+          <div class="box-name">Ranking</div>
+          <div class="box-desc">Thompson sampling on your ratings</div>
+        </div>
+        <div class="arch-box amber">
+          <div class="box-label">Store</div>
+          <div class="box-name">Database</div>
+          <div class="box-desc">SQLite file on disk</div>
+        </div>
+      </div>
+    </div>
+
+    <p>Everything runs on your local machine. No cloud hosting, no external database — the SQLite file at <code>data/news.db</code> is the only persistent storage.</p>
+  </section>
+
+  <!-- ENTRY POINT -->
+  <section id="entry">
+    <h2>Starting the app</h2>
+    <p>Running <code>python run.py</code> triggers a chain of three things:</p>
+
+    <h3>1 — run.py</h3>
+    <p>The entry point. It contains three lines and does one thing: start the web server.</p>
+    <pre><span class="k">import</span> uvicorn
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    uvicorn.run(<span class="s">"app.main:app"</span>, host=<span class="s">"127.0.0.1"</span>, port=<span class="f">8000</span>, reload=<span class="k">True</span>)</pre>
+    <p><code>reload=True</code> means Uvicorn watches your Python files and restarts the server automatically when you edit one — you don't need to stop and re-run manually during development.</p>
+
+    <h3>2 — Uvicorn (the server)</h3>
+    <p>Uvicorn is the program that actually <em>listens</em> on port 8000. Think of it as the receptionist: it accepts incoming connections and hands each request to FastAPI to handle.</p>
+
+    <h3>3 — app/main.py</h3>
+    <p>This is where the FastAPI application is created and configured. It runs two things at startup via its <code>lifespan</code> function:</p>
+    <ul style="margin: 10px 0 14px 20px; color: var(--text);">
+      <li style="margin-bottom:6px"><strong>Initialises the database</strong> — creates the tables in <code>news.db</code> if they don't exist yet</li>
+      <li><strong>Starts the scheduler</strong> — APScheduler registers a background job to auto-refresh sources every Monday at 07:00</li>
+    </ul>
+    <div class="callout">
+      <strong>Port 8000</strong> is just a convention for local development. A port is like a numbered door on your machine — the browser knocks on door 8000 and Uvicorn answers. Nothing is accessible from the internet unless you explicitly expose it.
+    </div>
+  </section>
+
+  <!-- STRUCTURE -->
+  <section id="structure">
+    <h2>File structure</h2>
+    <div class="file-tree">
+      <span class="dir">news-provider/</span><br>
+      &nbsp;&nbsp;<span class="file hl">run.py</span> &nbsp;<span class="note">← start here</span><br>
+      &nbsp;&nbsp;<span class="file">requirements.txt</span> &nbsp;<span class="note">← dependency list</span><br>
+      &nbsp;&nbsp;<span class="dir">config/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">config.yaml</span> &nbsp;<span class="note">← sources, schedule, settings</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">secrets.yaml</span> &nbsp;<span class="note">← credentials (git-ignored)</span><br>
+      &nbsp;&nbsp;<span class="dir hl">app/</span> &nbsp;<span class="note">← the whole application</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">main.py</span> &nbsp;<span class="note">← app setup & scheduler</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">db.py</span> &nbsp;<span class="note">← database models</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">config.py</span> &nbsp;<span class="note">← loads yaml files</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">api/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">routes.py</span> &nbsp;<span class="note">← GET /news, POST /rate, etc.</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">ingestion/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">pipeline.py</span> &nbsp;<span class="note">← orchestrates all sources</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">rss.py, hackernews.py…</span> &nbsp;<span class="note">← one file per source</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">ranking/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">thompson.py</span> &nbsp;<span class="note">← scoring & learning</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">frontend/templates/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">index.html</span> &nbsp;<span class="note">← the browser UI</span><br>
+      &nbsp;&nbsp;<span class="dir">data/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">news.db</span> &nbsp;<span class="note">← SQLite database (auto-created)</span>
+    </div>
+    <p>The <code>app/</code> folder is a Python <em>package</em> — a directory with an <code>__init__.py</code> file that tells Python to treat it as a module. Each sub-folder (<code>ingestion/</code>, <code>ranking/</code>, etc.) is a sub-package.</p>
+  </section>
+
+  <!-- INGESTION -->
+  <section id="ingestion">
+    <h2>Ingestion — collecting articles</h2>
+    <p>When you press <strong>Refresh</strong> (or Monday morning arrives), <code>pipeline.py</code> calls every source fetcher in sequence, then deduplicates and saves to the database.</p>
+
+    <h3>Sources</h3>
+    <p>Each source lives in its own file and returns a list of <code>RawArticle</code> objects — a simple data container with fields like <code>title</code>, <code>url</code>, <code>source</code>, and <code>category</code>.</p>
+    <ul style="margin: 10px 0 14px 20px; color: var(--muted); font-size:.875rem;">
+      <li style="margin-bottom:5px"><code>rss.py</code> — fetches XML feeds (TechCrunch, FT, Bloomberg, Damodaran, Moontower…) using <strong>feedparser</strong> and <strong>httpx</strong></li>
+      <li style="margin-bottom:5px"><code>hackernews.py</code> — calls the public HN Firebase API directly</li>
+      <li><code>quantocracy.py</code> — fetches digest pages and extracts article links from the HTML using <strong>BeautifulSoup</strong></li>
+    </ul>
+
+    <h3>Deduplication</h3>
+    <p><code>dedup.py</code> compares incoming article titles against each other using fuzzy string matching (<strong>rapidfuzz</strong>). If two titles are more than 85% similar, the duplicate is dropped. Articles are identified by a SHA-256 hash of their URL, so re-running ingestion never creates duplicate rows in the database.</p>
+  </section>
+
+  <!-- RANKING -->
+  <section id="ranking">
+    <h2>Ranking — learning your taste</h2>
+    <p>Articles are scored by <strong>Thompson sampling</strong>, a Bayesian algorithm used in recommendation systems. The core idea: the app maintains a probability distribution for each <em>source</em>, <em>category</em>, and <em>author</em> — called an <strong>arm</strong> — and updates it every time you rate an article.</p>
+
+    <h3>How an arm works</h3>
+    <p>Each arm has two parameters: <code>alpha</code> (positive signal) and <code>beta</code> (negative signal), both starting at 1.0. When you rate an article 8/10:</p>
+    <pre><span class="c"># reward = rating normalised to 0–1</span>
+reward = <span class="f">8</span> / <span class="f">10.0</span>  <span class="c"># → 0.8</span>
+
+arm.alpha += <span class="f">0.8</span>   <span class="c"># source/author gets a positive nudge</span>
+arm.beta  += <span class="f">0.2</span>   <span class="c"># small negative added too (reward + anti-reward = 1)</span></pre>
+
+    <h3>Scoring at read time</h3>
+    <p>When you load <code>/news</code>, each article's score is computed by <em>sampling</em> from each of its arms' Beta distributions and combining them with fixed weights:</p>
+    <pre>score = <span class="f">0.35</span> × sample(source_arm)
+      + <span class="f">0.25</span> × sample(category_arm)
+      + <span class="f">0.40</span> × sample(author_arm)</pre>
+    <p>The randomness is intentional — it means the ranking <em>explores</em> unknown sources occasionally, rather than always surfacing the same ones. As you rate more articles, the distributions tighten and the ranking stabilises.</p>
+  </section>
+
+  <!-- DATABASE -->
+  <section id="database">
+    <h2>Database — storing everything</h2>
+    <p>The app uses <strong>SQLite</strong>, a database that lives in a single file (<code>data/news.db</code>) on disk — no separate database server required. <strong>SQLAlchemy</strong> is the library that lets Python talk to it.</p>
+
+    <h3>The three tables</h3>
+    <div style="overflow-x:auto">
+      <table class="lib-table">
+        <thead><tr><th>Table</th><th>What it stores</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="lib-name">articles</span></td>
+            <td><span class="lib-desc">Every article ever ingested: title, URL, source, category, summary, score, timestamps</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">ratings</span></td>
+            <td><span class="lib-desc">Every rating you've submitted (article ID + score + timestamp). Used to display your past ratings in the UI.</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">arms</span></td>
+            <td><span class="lib-desc">Thompson sampling state: one row per (source / category / author), storing alpha and beta values</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>SQLAlchemy models</strong> in <code>db.py</code> are Python classes that map directly to database tables. When you write <code>session.query(Article).all()</code>, SQLAlchemy translates that to a SQL <code>SELECT * FROM articles</code> behind the scenes.
+    </div>
+  </section>
+
+  <!-- API -->
+  <section id="api">
+    <h2>API — the interface</h2>
+    <p>The API is defined in <code>app/api/routes.py</code> using <strong>FastAPI</strong>. Each function decorated with <code>@router.get</code> or <code>@router.post</code> becomes an HTTP endpoint. FastAPI handles the rest: parsing parameters, validating request bodies, and serialising responses to JSON.</p>
+
+    <div style="overflow-x:auto">
+      <table class="lib-table">
+        <thead><tr><th>Endpoint</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="lib-name">GET /news</span></td>
+            <td><span class="lib-desc">Returns ranked articles. Accepts filters: category, date range, tags, limit.</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">POST /rate/{id}</span></td>
+            <td><span class="lib-desc">Submits a rating 0–10. Updates Thompson arms and saves to the ratings table.</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">POST /refresh</span></td>
+            <td><span class="lib-desc">Triggers a full ingestion run across all sources.</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">GET /sources</span></td>
+            <td><span class="lib-desc">Returns all arm statistics — how much each source/author is trusted.</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">GET /</span></td>
+            <td><span class="lib-desc">Serves the HTML frontend.</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>FastAPI auto-generates interactive documentation at <code>http://127.0.0.1:8000/docs</code> — you can call any endpoint directly from the browser there.</p>
+  </section>
+
+  <!-- FRONTEND -->
+  <section id="frontend">
+    <h2>Frontend — the browser UI</h2>
+    <p>The frontend is a single HTML file at <code>app/frontend/templates/index.html</code>. It contains all the HTML, CSS, and JavaScript in one place — no build step, no React, no npm. When your browser opens <code>http://127.0.0.1:8000</code>, FastAPI serves this file via <strong>Jinja2</strong> templating.</p>
+    <p>The page is entirely client-rendered: on load, JavaScript calls <code>GET /news</code>, receives JSON, and builds the article cards dynamically. When you rate an article, it calls <code>POST /rate/{id}</code> in the background without reloading the page.</p>
+  </section>
+
+  <!-- LIBRARIES -->
+  <section id="libraries">
+    <h2>Key libraries</h2>
+    <div style="overflow-x:auto">
+      <table class="lib-table">
+        <thead><tr><th>Library</th><th>Role</th><th>What it does here</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="lib-name">fastapi</span></td>
+            <td><span class="lib-role">Web framework</span></td>
+            <td><span class="lib-desc">Defines the API endpoints, validates inputs, serialises responses to JSON</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">uvicorn</span></td>
+            <td><span class="lib-role">Web server</span></td>
+            <td><span class="lib-desc">The process that listens on port 8000 and passes requests to FastAPI</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">sqlalchemy</span></td>
+            <td><span class="lib-role">Database ORM</span></td>
+            <td><span class="lib-desc">Lets Python code query and write to the SQLite database without raw SQL</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">feedparser</span></td>
+            <td><span class="lib-role">RSS parsing</span></td>
+            <td><span class="lib-desc">Parses XML feed responses into Python objects</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">httpx</span></td>
+            <td><span class="lib-role">HTTP client</span></td>
+            <td><span class="lib-desc">Fetches RSS feeds and web pages; handles redirects and timeouts</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">beautifulsoup4</span></td>
+            <td><span class="lib-role">HTML parsing</span></td>
+            <td><span class="lib-desc">Extracts article links from Quantocracy digest pages</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">numpy</span></td>
+            <td><span class="lib-role">Maths</span></td>
+            <td><span class="lib-desc">Provides the Beta distribution sampler used by Thompson scoring</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">rapidfuzz</span></td>
+            <td><span class="lib-role">Fuzzy matching</span></td>
+            <td><span class="lib-desc">Detects near-duplicate article titles during ingestion</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">apscheduler</span></td>
+            <td><span class="lib-role">Scheduler</span></td>
+            <td><span class="lib-desc">Runs the weekly auto-refresh job in the background</span></td>
+          </tr>
+          <tr>
+            <td><span class="lib-name">pyyaml</span></td>
+            <td><span class="lib-role">Config parsing</span></td>
+            <td><span class="lib-desc">Loads <code>config.yaml</code> and <code>secrets.yaml</code> into Python dicts</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FLOW -->
+  <section id="flow">
+    <h2>Request flow — what happens when you open the UI</h2>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">Browser requests <code>GET /</code></div>
+          <div class="step-detail">Uvicorn receives the connection on port 8000 and hands it to FastAPI.</div>
+        </div>
+      </div>
+      <div class="flow-connector">│</div>
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">FastAPI serves <code>index.html</code></div>
+          <div class="step-detail">The <code>/</code> route returns the HTML file via Jinja2. The browser renders it.</div>
+        </div>
+      </div>
+      <div class="flow-connector">│</div>
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">JavaScript calls <code>GET /news</code></div>
+          <div class="step-detail">On page load, the frontend's JS immediately fetches articles from the API.</div>
+        </div>
+      </div>
+      <div class="flow-connector">│</div>
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">FastAPI queries the database</div>
+          <div class="step-detail">SQLAlchemy fetches articles, then Thompson sampling scores and ranks them.</div>
+        </div>
+      </div>
+      <div class="flow-connector">│</div>
+      <div class="flow-step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <div class="step-title">JSON response returned</div>
+          <div class="step-detail">A list of article objects — each with title, URL, source, score, and your past rating if any.</div>
+        </div>
+      </div>
+      <div class="flow-connector">│</div>
+      <div class="flow-step">
+        <div class="step-num">6</div>
+        <div class="step-body">
+          <div class="step-title">JavaScript renders the cards</div>
+          <div class="step-detail">The frontend builds the article cards from the JSON and inserts them into the page. Stars are pre-filled if you've rated the article before.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>

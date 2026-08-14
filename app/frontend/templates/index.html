@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>News Provider</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f0f13;
+      color: #e2e2e8;
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 18px 32px;
+      background: #17171f;
+      border-bottom: 1px solid #2a2a36;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    header h1 { font-size: 1.2rem; font-weight: 600; color: #a78bfa; flex-shrink: 0; }
+
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; flex: 1; }
+
+    .filters input[type="date"] {
+      background: #1e1e2a;
+      border: 1px solid #2a2a36;
+      color: #e2e2e8;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .tag-btn {
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid #2a2a36;
+      background: #1e1e2a;
+      color: #9999aa;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tag-btn.active { background: #a78bfa22; border-color: #a78bfa; color: #a78bfa; }
+
+    .action-btn {
+      margin-left: auto;
+      padding: 7px 16px;
+      border-radius: 6px;
+      border: none;
+      background: #a78bfa;
+      color: #0f0f13;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    main { max-width: 860px; margin: 32px auto; padding: 0 16px; }
+
+    #status { font-size: 0.82rem; color: #666; margin-bottom: 16px; min-height: 18px; }
+
+    .article-card {
+      background: #17171f;
+      border: 1px solid #2a2a36;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      transition: border-color 0.15s;
+    }
+    .article-card:hover { border-color: #3a3a4a; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .card-title a {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #e2e2e8;
+      text-decoration: none;
+      line-height: 1.4;
+    }
+    .card-title a:hover { color: #a78bfa; }
+
+    .card-score {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      background: #a78bfa22;
+      color: #a78bfa;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .card-meta {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: #666;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-summary {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #9999aa;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1px solid #2a2a36;
+      color: #666;
+    }
+    .tag.tech { border-color: #38bdf866; color: #38bdf8; }
+    .tag.finance { border-color: #34d39966; color: #34d399; }
+
+    .rating-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rating-label { font-size: 0.78rem; color: #555; }
+
+    .stars { display: flex; gap: 4px; }
+    .star {
+      width: 22px;
+      height: 22px;
+      cursor: pointer;
+      color: #333;
+      font-size: 1rem;
+      transition: color 0.1s;
+      user-select: none;
+    }
+    .star.filled { color: #a78bfa; }
+    .star.hover-fill { color: #c4b5fd; }
+
+    .rating-submitted { font-size: 0.78rem; color: #34d399; margin-left: 6px; }
+
+    /* Sources panel */
+    #sources-panel { margin-top: 48px; }
+    #sources-panel h2 { font-size: 0.95rem; color: #666; margin-bottom: 14px; font-weight: 500; }
+    .arm-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+    .arm-label { width: 220px; color: #9999aa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .arm-bar-wrap { flex: 1; background: #1e1e2a; border-radius: 4px; height: 6px; }
+    .arm-bar { height: 6px; border-radius: 4px; background: #a78bfa; }
+    .arm-mean { width: 40px; text-align: right; color: #555; }
+    .arm-type { width: 60px; font-size: 0.72rem; color: #444; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>News Provider</h1>
+  <div class="filters">
+    <input type="date" id="start-date" title="From" />
+    <input type="date" id="end-date" title="To" />
+    <button class="tag-btn active" data-cat="">All</button>
+    <button class="tag-btn" data-cat="tech">Tech</button>
+    <button class="tag-btn" data-cat="finance">Finance</button>
+  </div>
+  <button class="action-btn" id="refresh-btn">Refresh</button>
+</header>
+
+<main>
+  <div id="status">Loading…</div>
+  <div id="feed"></div>
+  <div id="sources-panel">
+    <h2>Source arm stats</h2>
+    <div id="arms"></div>
+  </div>
+</main>
+
+<script>
+  let activeCategory = "";
+
+  // ── filters ──────────────────────────────────────────────────────────────
+  document.querySelectorAll(".tag-btn[data-cat]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tag-btn[data-cat]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.cat;
+      loadNews();
+    });
+  });
+
+  document.getElementById("start-date").addEventListener("change", loadNews);
+  document.getElementById("end-date").addEventListener("change", loadNews);
+
+  // ── refresh ───────────────────────────────────────────────────────────────
+  document.getElementById("refresh-btn").addEventListener("click", async () => {
+    const btn = document.getElementById("refresh-btn");
+    btn.disabled = true;
+    btn.textContent = "Refreshing…";
+    setStatus("Fetching from all sources…");
+    try {
+      const res = await fetch("/refresh", { method: "POST" });
+      const data = await res.json();
+      setStatus(`Done — ${data.new_articles} new articles fetched.`);
+      await loadNews();
+      await loadArms();
+    } catch (e) {
+      setStatus("Refresh failed.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Refresh";
+    }
+  });
+
+  // ── news feed ─────────────────────────────────────────────────────────────
+  async function loadNews() {
+    setStatus("Loading…");
+    const params = new URLSearchParams({ limit: 60 });
+    const start = document.getElementById("start-date").value;
+    const end = document.getElementById("end-date").value;
+    if (start) params.set("start", start);
+    if (end) params.set("end", end);
+    if (activeCategory) params.set("category", activeCategory);
+
+    try {
+      const res = await fetch("/news?" + params);
+      const articles = await res.json();
+      renderFeed(articles);
+      setStatus(`${articles.length} articles`);
+    } catch (e) {
+      setStatus("Failed to load news.");
+    }
+  }
+
+  function renderFeed(articles) {
+    const feed = document.getElementById("feed");
+    if (!articles.length) { feed.innerHTML = "<p style='color:#555;font-size:.85rem'>No articles found.</p>"; return; }
+    feed.innerHTML = articles.map(a => articleCard(a)).join("");
+    attachRatingHandlers();
+  }
+
+  function articleCard(a) {
+    const score = a.final_score != null ? (a.final_score * 10).toFixed(1) : "—";
+    const pub = a.published_at ? new Date(a.published_at).toLocaleDateString("en-GB", {day:"2-digit",month:"short",year:"numeric"}) : "";
+    const tags = [a.category, ...(a.tags || [])].map(t =>
+      `<span class="tag ${t}">${t}</span>`
+    ).join("");
+    const summary = a.summary ? `<div class="card-summary">${escHtml(a.summary)}</div>` : "";
+    const rated = a.user_rating != null;
+    const stars = [1,2,3,4,5,6,7,8,9,10].map(n =>
+      `<span class="star${rated && n <= a.user_rating ? ' filled' : ''}" data-val="${n}">★</span>`
+    ).join("");
+
+    return `
+    <div class="article-card" data-id="${a.id}">
+      <div class="card-top">
+        <div class="card-title"><a href="${escHtml(a.url)}" target="_blank" rel="noopener">${escHtml(a.title)}</a></div>
+        <div class="card-score">score ${score}</div>
+      </div>
+      <div class="card-meta">
+        <span>${escHtml(a.source)}</span>
+        ${a.author ? `<span>${escHtml(a.author)}</span>` : ""}
+        ${pub ? `<span>${pub}</span>` : ""}
+      </div>
+      ${summary}
+      <div class="card-tags">${tags}</div>
+      <div class="rating-row">
+        <span class="rating-label">Rate:</span>
+        <div class="stars" data-id="${a.id}">
+          ${stars}
+        </div>
+        <span class="rating-submitted" id="rated-${a.id}" ${rated ? '' : 'style="display:none"'}>Saved</span>
+      </div>
+    </div>`;
+  }
+
+  function attachRatingHandlers() {
+    document.querySelectorAll(".stars").forEach(starsEl => {
+      const articleId = starsEl.dataset.id;
+      const stars = starsEl.querySelectorAll(".star");
+
+      stars.forEach(star => {
+        star.addEventListener("mouseenter", () => {
+          const val = +star.dataset.val;
+          stars.forEach(s => s.classList.toggle("hover-fill", +s.dataset.val <= val));
+        });
+        star.addEventListener("mouseleave", () => {
+          stars.forEach(s => s.classList.remove("hover-fill"));
+        });
+        star.addEventListener("click", async () => {
+          const rating = +star.dataset.val;
+          stars.forEach(s => s.classList.toggle("filled", +s.dataset.val <= rating));
+          await submitRating(articleId, rating);
+          const label = document.getElementById(`rated-${articleId}`);
+          if (label) label.style.display = "inline";
+        });
+      });
+    });
+  }
+
+  async function submitRating(articleId, rating) {
+    await fetch(`/rate/${articleId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating }),
+    });
+  }
+
+  // ── arms panel ────────────────────────────────────────────────────────────
+  async function loadArms() {
+    try {
+      const res = await fetch("/sources");
+      const arms = await res.json();
+      renderArms(arms);
+    } catch (_) {}
+  }
+
+  function renderArms(arms) {
+    const el = document.getElementById("arms");
+    if (!arms.length) { el.innerHTML = "<p style='color:#444;font-size:.8rem'>No arm data yet — rate some articles first.</p>"; return; }
+    el.innerHTML = arms.map(arm => {
+      const pct = (arm.mean * 100).toFixed(0);
+      return `
+      <div class="arm-row">
+        <span class="arm-type">${arm.entity_type}</span>
+        <span class="arm-label" title="${arm.entity_id}">${arm.entity_id}</span>
+        <div class="arm-bar-wrap"><div class="arm-bar" style="width:${pct}%"></div></div>
+        <span class="arm-mean">${(arm.mean).toFixed(2)}</span>
+      </div>`;
+    }).join("");
+  }
+
+  function setStatus(msg) { document.getElementById("status").textContent = msg; }
+  function escHtml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+  // ── init ──────────────────────────────────────────────────────────────────
+  loadNews();
+  loadArms();
+</script>
+</body>
+</html>

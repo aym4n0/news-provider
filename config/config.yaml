@@ -1,0 +1,60 @@
+# ─── Sources ──────────────────────────────────────────────────────────────────
+
+rss_feeds:
+  tech:
+    - name: TechCrunch
+      url: https://techcrunch.com/feed/
+    - name: The Verge
+      url: https://www.theverge.com/rss/index.xml
+    - name: Ars Technica
+      url: https://feeds.arstechnica.com/arstechnica/index
+    - name: MIT Technology Review
+      url: https://www.technologyreview.com/feed/
+  finance:
+    - name: Reuters Business
+      url: https://feeds.reuters.com/reuters/businessNews
+    - name: FT
+      url: https://www.ft.com/rss/home
+    - name: Bloomberg Markets
+      url: https://feeds.bloomberg.com/markets/news.rss
+    - name: Damodaran
+      url: https://aswathdamodaran.blogspot.com/feeds/posts/default
+    - name: Moontower
+      url: https://moontowermeta.com/feed/
+
+hacker_news:
+  enabled: true
+  top_n: 30          # how many top stories to fetch per refresh
+
+# ─── Ranking ──────────────────────────────────────────────────────────────────
+
+thompson_sampling:
+  arm_weights:
+    source: 0.35
+    category: 0.25
+    author: 0.40
+  cold_start_shrinkage: 0.3   # fraction of parent arm's alpha/beta inherited by new child
+  default_prior:
+    alpha: 1.0
+    beta: 1.0
+
+# ─── Scheduler ────────────────────────────────────────────────────────────────
+
+scheduler:
+  refresh_day: monday         # day of week for auto-refresh
+  refresh_hour: 7             # 07:00 local time
+  cache_ttl_hours: 12
+
+# ─── Archive fallback ─────────────────────────────────────────────────────────
+
+archive:
+  base_url: https://archive.is/
+  paywalled_sources:
+    - ft
+    - bloomberg_markets
+    - reuters_business
+
+# ─── Deduplication ────────────────────────────────────────────────────────────
+
+deduplication:
+  title_similarity_threshold: 85   # rapidfuzz ratio threshold (0-100)
