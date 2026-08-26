@@ -1,4 +1,5 @@
 from datetime import datetime, date
+from itertools import zip_longest
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -65,37 +66,55 @@ def get_news(
     limit: int = Query(50, ge=1, le=200),
     session: SASession = Depends(get_session),
 ):
-    query = session.query(Article)
+    def _base_query():
+        q = session.query(Article)
+        if start:
+            q = q.filter(Article.published_at >= datetime.combine(start, datetime.min.time()))
+        if end:
+            q = q.filter(Article.published_at <= datetime.combine(end, datetime.max.time()))
+        if tags:
+            for tag in [t.strip().lower() for t in tags.split(",")]:
+                q = q.filter(Article.tags.contains(tag))
+        return q
 
-    if start:
-        query = query.filter(Article.published_at >= datetime.combine(start, datetime.min.time()))
-    if end:
-        query = query.filter(Article.published_at <= datetime.combine(end, datetime.max.time()))
     if category:
-        query = query.filter(Article.category == category.lower())
-    if tags:
-        tag_list = [t.strip().lower() for t in tags.split(",")]
-        for tag in tag_list:
-            query = query.filter(Article.tags.contains(tag))
+        # Explicit category filter — rank within that category only
+        articles = _base_query().filter(Article.category == category.lower()).all()
+        ranked = score_and_rank_articles([a.id for a in articles], session)
+        score_map = dict(ranked)
+        top_ids = [aid for aid, _ in ranked[:limit]]
+    else:
+        # Fixed 50/50 split: rank each category independently
+        half = limit // 2
+        finance = _base_query().filter(Article.category == "finance").all()
+        tech = _base_query().filter(Article.category == "tech").all()
+        finance_ranked = score_and_rank_articles([a.id for a in finance], session)
+        tech_ranked = score_and_rank_articles([a.id for a in tech], session)
+        score_map = {**dict(finance_ranked), **dict(tech_ranked)}
+        articles = finance + tech
+        # Interleave top finance and top tech
+        top_ids = [
+            aid for pair in zip_longest(
+                [aid for aid, _ in finance_ranked[:half]],
+                [aid for aid, _ in tech_ranked[:half]],
+            )
+            for aid in pair if aid
+        ]
 
-    articles = query.all()
-    article_ids = [a.id for a in articles]
-
-    ranked = score_and_rank_articles(article_ids, session)
-
-    # persist final scores
-    score_map = dict(ranked)
+    # Persist final scores
+    article_map = {a.id: a for a in articles}
     for article in articles:
         article.final_score = score_map.get(article.id)
     session.commit()
 
-    sorted_articles = sorted(articles, key=lambda a: a.final_score or 0, reverse=True)
-
     results = []
-    for article in sorted_articles[:limit]:
+    for article_id in top_ids:
+        article = article_map.get(article_id)
+        if not article:
+            continue
         latest = (
             session.query(Rating)
-            .filter_by(article_id=article.id)
+            .filter_by(article_id=article_id)
             .order_by(Rating.rated_at.desc())
             .first()
         )
